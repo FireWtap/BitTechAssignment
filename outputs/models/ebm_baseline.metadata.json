@@ -1,0 +1,28 @@
+{
+    "model_name": "EBM",
+    "hyperparameters": {
+        "max_bins": 256,
+        "max_interaction_bins": 32,
+        "interactions": 10,
+        "outer_bags": 8,
+        "inner_bags": 0,
+        "learning_rate": 0.01,
+        "validation_size": 0.15,
+        "early_stopping_rounds": 50,
+        "early_stopping_tolerance": 0.0001,
+        "max_rounds": 5000,
+        "min_samples_leaf": 2,
+        "max_leaves": 3,
+        "n_jobs": -1,
+        "random_state": 42
+    },
+    "best_hyperparameters": null,
+    "is_fitted": true,
+    "training_time": 268.7971901893616,
+    "training_history": {
+        "train_metrics": [],
+        "val_metrics": [],
+        "timestamps": []
+    },
+    "timestamp": "2026-02-07T19:11:27.229746"
+}

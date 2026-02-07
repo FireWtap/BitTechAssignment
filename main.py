@@ -7,6 +7,7 @@ from pathlib import Path
 from src.data_loader import DataLoader
 from src.preprocessor import Preprocessor
 from src.models.xgboost_model import XGBoostModel
+from src.models.explainable_booster_model import ExplainableBoosterModel
 
 
 SEED = 42
@@ -221,13 +222,83 @@ def train_xgboost(tune: bool = False, n_trials: int = 50):
     print("\n")
 
 
-def train_ebm():
+def train_ebm(tune: bool = False, n_trials: int = 50):
     """
     Train EBM (Explainable Boosting Machine) model.
-    TODO: Implement after xgboost_model.py is complete.
+    
+    Args:
+        tune: Whether to perform hyperparameter tuning
+        n_trials: Number of tuning trials (if tune=True)
     """
-    print("\n⚠️  EBM training not yet implemented.")
-    print("Coming soon!")
+    print("\n" + "="*70)
+    print("TRAINING EBM MODEL")
+    print("="*70 + "\n")
+    
+    # Load preprocessed data
+    X_train, y_train, X_dev, y_dev, X_test, y_test = load_preprocessed_data()
+    
+    # Create output directories
+    os.makedirs(MODELS_DIR, exist_ok=True)
+    os.makedirs(FIGURES_DIR, exist_ok=True)
+    
+    # Load the fitted preprocessor
+    preprocessor_path = Path(PROCESSED_DATA_DIR) / "preprocessor.pkl"
+    if preprocessor_path.exists():
+        print(f"Loading fitted preprocessor from {preprocessor_path}...")
+        preprocessor = Preprocessor.load(str(preprocessor_path))
+    else:
+        print("Warning: Preprocessor file not found. Initializing unfitted preprocessor.")
+        preprocessor = Preprocessor()
+    
+    # Initialize EBM model
+    ebm_model = ExplainableBoosterModel(preprocessor)
+    
+    # Train model
+    print("Training EBM model...\n")
+    ebm_model.fit(X_train, y_train, X_dev, y_dev, verbose=True)
+    
+    # Save model
+    model_path = Path(MODELS_DIR) / "ebm_baseline"
+    ebm_model.save_model(str(model_path))
+
+    # Hyperparameter tuning if requested
+    if tune:
+        print("\n" + "="*70)
+        print("HYPERPARAMETER TUNING")
+        print("="*70 + "\n")
+        
+        best_params = ebm_model.tune_hyperparameters(
+            X_train, y_train, X_dev, y_dev,
+            n_trials=n_trials,
+            timeout=3600  # 1 hour max
+        )
+        
+        # Retrain with best parameters
+        print("\nRetraining with best hyperparameters...")
+        ebm_model.retrain_with_best_params(X_train, y_train, X_dev, y_dev)
+        
+        # Save tuned model
+        tuned_path = Path(MODELS_DIR) / "ebm_tuned"
+        ebm_model.save_model(str(tuned_path))
+    
+    # Final evaluation on test set
+    print("\n" + "="*70)
+    print("FINAL EVALUATION ON TEST SET")
+    print("="*70 + "\n")
+    
+    test_metrics = ebm_model.evaluate(X_test, y_test, "test")
+    
+    print(f"Test Set Performance:")
+    print(f"  RMSE:  ${test_metrics['rmse']:,.2f}")
+    print(f"  MAE:   ${test_metrics['mae']:,.2f}")
+    print(f"  R²:    {test_metrics['r2']:.4f}")
+    print(f"  MAPE:  {test_metrics['mape']:.2f}%")
+    
+    print("\n" + "="*70)
+    print("TRAINING COMPLETE")
+    print("="*70 + "\n")
+    
+    print(f"Models saved to: {MODELS_DIR}/")
 
 
 def main():
@@ -327,11 +398,11 @@ Examples:
             train_xgboost(tune=args.tune, n_trials=args.trials)
         
         elif args.train == 'ebm':
-            train_ebm()
+            train_ebm(tune=args.tune, n_trials=args.trials)
         
         elif args.train == 'all':
             train_xgboost(tune=args.tune, n_trials=args.trials)
-            train_ebm()
+            train_ebm(tune=args.tune, n_trials=args.trials)
         
         return
     
@@ -352,16 +423,20 @@ Examples:
         model_path = Path(MODELS_DIR) / model_name
         
         # Initialize with an empty preprocessor; load_model will try to replace it with the saved one
-        xgb_model = XGBoostModel(Preprocessor())
+        # Initialize with an empty preprocessor; load_model will try to replace it with the saved one
+        if 'ebm' in model_name.lower():
+            model = ExplainableBoosterModel(Preprocessor())
+        else:
+            model = XGBoostModel(Preprocessor())
         
         try:
-            xgb_model.load_model(str(model_path))
+            model.load_model(str(model_path))
         except FileNotFoundError:
             print(f"Error: Model {model_name} not found in {MODELS_DIR}")
             return
             
         # Verify preprocessor is fitted
-        if not xgb_model.preprocessor.is_fitted:
+        if not model.preprocessor.is_fitted:
             print("Error: Loaded model does not have a fitted preprocessor. Prediction impossible.")
             return
 
@@ -369,8 +444,13 @@ Examples:
         analysis_dir = Path("./outputs/analysis")
         if args.save_predictions:
             print("Predictions and plots will be saved (implied by evaluate_detailed).")
-            
-        xgb_model.evaluate_detailed(X_test, y_test, output_dir=analysis_dir, dataset_name="test")
+        
+        if hasattr(model, 'evaluate_detailed'):
+            model.evaluate_detailed(X_test, y_test, output_dir=analysis_dir, dataset_name="test")
+        else:
+            print(f"Detailed evaluation not available for {model.model_name}. Running basic evaluation.")
+            metrics = model.evaluate(X_test, y_test, "test")
+            print(f"Metrics: RMSE=${metrics['rmse']:,.2f}, R²={metrics['r2']:.4f}")
         return
     
     # Case 5: Invalid combination

@@ -14,5 +14,4 @@ dependencies:
   - optuna
   - notebook
   - pip
-  - pip:
-      - torch
+  - interpret
