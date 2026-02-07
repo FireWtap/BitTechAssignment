@@ -1,0 +1,75 @@
+feature,importance
+Enclosure_EROPS w AC,0.11018843
+Ripper_missing,0.08248079
+Product Group_SSL,0.07839296
+Hydraulics_missing,0.067306384
+Control_Unknown,0.05281903
+Machine Size_Mini,0.04909177
+Product Group Description_USA,0.04462175
+Machine Size_Medium,0.042268082
+Ripper_Unknown,0.040506832
+Machine Size_Unknown,0.03952499
+Product Group_MG,0.036661588
+Machine Size_missing,0.03304629
+Driver System_Unknown,0.027629528
+Ripper_Yes,0.026642766
+Machine Size_Large / Medium,0.02430782
+Screen Size_missing,0.0206002
+Machine_Age,0.01779977
+Product Group Description_France,0.017525887
+Machine Size_Small,0.017243242
+Driver System_Two Wheel Drive,0.016647717
+Secondary Description_missing,0.012886366
+Machine Size_Large,0.011066343
+Secondary Description_freq,0.010167048
+Base Model_freq,0.008515559
+Driver System_No,0.0074509084
+Enclosure_OROPS,0.007264167
+Product Group_TTT,0.006415157
+Hydraulics_freq,0.0060359268
+Control Type_Yes,0.0059474716
+Product Class Description_freq,0.0052481103
+Product Group_WL,0.0047531785
+Screen Size_freq,0.0046741934
+Transmission_missing,0.0046436586
+Model Description_freq,0.0043387595
+Product Group_TEX,0.0043007373
+Control Type_None or Unspecified,0.004209565
+Coupler_Unknown,0.0034467578
+Driver System_Four Wheel Drive,0.0033418934
+Ripper_None or Unspecified,0.0031787911
+Driver System_missing,0.0031309049
+Control_missing,0.003043709
+Sale_Year,0.0030014028
+Transmission_None or Unspecified,0.0024550334
+Control Type_missing,0.0023171627
+Sale_Quarter,0.0021709662
+Product Group Description_UK,0.0020553311
+Sale_Month,0.0020178903
+datasource,0.0017803502
+Coupler_missing,0.001749402
+Transmission_Unknown,0.0016857515
+Product Group Description_Japan,0.0014359084
+MachineHours CurrentMeter_missing,0.0013669067
+Transmission_Standard,0.0011252278
+Ripper_Single Shank,0.0009156861
+Product Group Description_Germany,0.000883757
+Control_Yes,0.0008091724
+MachineHours CurrentMeter,0.0007242848
+Control Type_Unknown,0.0006930603
+Coupler_None or Unspecified,0.0006317477
+Auctioneer ID,0.00062813656
+State of Usage_freq,0.00056747504
+Coupler_Manual,0.0005492299
+Transmission_Powershift,0.00028196652
+Sale_DayOfWeek,0.0002745072
+Transmission_Hydrostatic,0.00022270734
+Auctioneer ID_missing,0.00021503918
+Transmission_Powershuttle,7.67812e-05
+Transmission_Direct Drive,0.0
+Transmission_Autoshift,0.0
+Enclosure_Unknown,0.0
+Enclosure_missing,0.0
+Enclosure_None or Unspecified,0.0
+Enclosure_NO ROPS,0.0
+Enclosure_EROPS AC,0.0
