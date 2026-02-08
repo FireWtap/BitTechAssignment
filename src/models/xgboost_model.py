@@ -484,7 +484,7 @@ class XGBoostModel(BaseModel):
         
         # 2. Calculate Metrics
         metrics = self.evaluate(X, y_true, dataset_name)
-        print(f"Metrics: RMSE=${metrics['rmse']:,.2f}, R²={metrics['r2']:.4f}")
+        print(f"Metrics: RMSE=${metrics['rmse']:,.2f}, MAE=${metrics['mae']:,.2f}, MAPE={metrics['mape']:.2f}%, R²={metrics['r2']:.4f}")
         
         # 3. Save Predictions CSV
         results_df = pd.DataFrame({

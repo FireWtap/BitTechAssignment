@@ -220,15 +220,14 @@ class Preprocessor:
         
         # we use stored lists from fit, we do not re-evaluate cardinality on test data
         
-        # Handle One-Hot: 
-        # Note: In a production sklearn pipeline, we would use OneHotEncoder.
-        # Since we are using get_dummies, we rely on _align_columns later to fix missing cols.
+        # handle One-Hot: 
+        # since we are using get_dummies, we rely on _align_columns later to fix missing cols.
         if self.low_cardinality_cols:
              # Only try to encode columns that actually exist in test
             present_cols = [c for c in self.low_cardinality_cols if c in df.columns]
             df = pd.get_dummies(df, columns=present_cols, drop_first=True, dtype=int)
         
-        # Handle Frequency
+        # handle Frequency
         for col in self.high_cardinality_cols:
             if col in df.columns and col in self.frequency_maps:
                 df[f'{col}_freq'] = df[col].map(self.frequency_maps[col]).fillna(0)
@@ -249,7 +248,7 @@ class Preprocessor:
             Q3 = df[col].quantile(0.75)
             IQR = Q3 - Q1
             
-            # ### FIX: Skip clipping if IQR is 0 (constant or highly imputed feature) to avoid turning feature into a constant
+            # needed otherwise some feature get turned into constants
             if IQR == 0:
                 continue
 
@@ -273,7 +272,7 @@ class Preprocessor:
     
     def _fit_transform_scaling(self, df: pd.DataFrame) -> pd.DataFrame:
         df = df.copy()
-        # Ensure we only scale columns that are actually numeric (excluding boolean flags if desired, 
+        # ensure we only scale columns that are actually numeric (excluding boolean flags if desired, 
         # but usually scaling everything is safer for linear models/NNs)
         self.numerical_features = df.select_dtypes(include=[np.number]).columns.tolist()
         
@@ -282,7 +281,7 @@ class Preprocessor:
     
     def _transform_scaling(self, df: pd.DataFrame) -> pd.DataFrame:
         df = df.copy()
-        # Ensure we only try to scale columns that exist and were scaled in training
+        # ensure we only try to scale columns that exist and were scaled in training
         valid_cols = [c for c in self.numerical_features if c in df.columns]
         
         if len(valid_cols) != len(self.numerical_features):
@@ -294,13 +293,13 @@ class Preprocessor:
     def _align_columns(self, df: pd.DataFrame) -> pd.DataFrame:
         """Ensure test data has same columns as training data."""
         # 1. Add missing columns (fill with 0)
-        # This handles cases where One-Hot encoding didn't create a column in Test
+        # this handles cases where One-Hot encoding didn't create a column in Test
         missing_cols = set(self.final_columns) - set(df.columns)
         for col in missing_cols:
             df[col] = 0
             
         # 2. Remove extra columns
-        # This handles cases where Test had a category not seen in Train
+        # this handles cases where Test had a category not seen in Train
         extra_cols = set(df.columns) - set(self.final_columns)
         if extra_cols:
             df = df.drop(columns=list(extra_cols))
@@ -310,6 +309,9 @@ class Preprocessor:
         
         return df
 
+
+    # those two function are useful for saving and loading the preprocessor.
+    # since the preprocessor contains the scaler and the frequency maps, we need to save it so that we can then reuse it for future data.
     def save(self, filepath: str):
         """
         Save the fitted preprocessor to disk.

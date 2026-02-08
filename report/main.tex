@@ -1,0 +1,192 @@
+\documentclass[12pt]{article}
+\usepackage{hyperref}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{flafter}
+\usepackage{subcaption}
+\usepackage{enumitem}
+
+\usepackage[left=2cm, right=2cm]{geometry}
+
+\setlist{itemsep=0em}
+\title{Bit Assignment}
+\author{Francesco Massafra}
+
+\begin{document}
+
+\maketitle
+
+\section{Explanation of codebase and decision taken}
+\subsection{Pre-processing}
+A quick exploratory analysis of the dataset was initially performed to better understand the data and the problem.
+The notebook used for this analysis can be found in the \texttt{notebooks} directory.
+
+Based on the analysis, the following preprocessing steps were implemented to prepare the data for modeling:
+
+\begin{itemize}
+    \item \textbf{Target and Features Identification}: The target variable was identified as \texttt{Sales Price}, with all other columns serving as potential features.
+
+    \item \textbf{Data Splitting}:
+          \begin{itemize}
+              \item The dataset was split into Training (80\%), Validation (10\%), and Test (10\%) sets.
+              \item This ensures separate sets for tuning and final evaluation.
+          \end{itemize}
+
+    \item \textbf{Leakage Prevention}:
+          \begin{itemize}
+              \item The complete preprocessing pipeline is fitted \textbf{ONLY} on the Training set.
+              \item Statistics for imputation, encoding, and scaling are derived solely from training data and applied to Validation and Test sets.
+          \end{itemize}
+
+    \item \textbf{Data Cleaning}:
+          \begin{itemize}
+              \item Columns with $>75\%$ missing values were dropped.
+              \item ID columns irrelevant for prediction were removed.
+          \end{itemize}
+
+    \item \textbf{Missing Value Handling}:
+          \begin{itemize}
+              \item A ``missingness indicator'' was added for columns with moderate missing values.
+              \item Numerical columns were imputed with the median.
+              \item Categorical columns were imputed with 'Unknown' (preserving ``None or Unspecified'' as missing information).
+          \end{itemize}
+
+    \item \textbf{Feature Engineering}:
+          \begin{itemize}
+              \item Temporal features (\texttt{Sale\_Year}, \texttt{Sale\_Month}, \texttt{Sale\_Quarter}, \texttt{Sale\_DayOfWeek}) were extracted from \texttt{Sales date}.
+              \item A new feature, \texttt{Machine\_Age}, was created (\texttt{Sale\_Year} - \texttt{Year Made}).
+          \end{itemize}
+
+    \item \textbf{Categorical Encoding}:
+          \begin{itemize}
+              \item Low cardinality ($<10$ unique values): One-Hot Encoding.
+              \item High cardinality: Frequency Encoding.
+          \end{itemize}
+
+    \item \textbf{Outlier Handling}: Numeric outliers were clipped using the 1.5 * IQR method.
+    \item \textbf{Scaling}: All numerical features were standardized using \texttt{StandardScaler}.
+\end{itemize}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.7\textwidth]{../outputs/figures/target_analysis.png}
+    \caption{Target variable analysis showing the distribution of Sales Price.}
+    \label{fig:target_analysis}
+\end{figure}
+
+
+\subsection{Models}
+To ensure code reusability and extensibility, a \texttt{BaseModel} abstract class was first implemented.
+This class defines a common interface for training, prediction, evaluation, and persistence, ensuring that all models can be easily swapped and compared.
+It also handles logging and metadata management, which is crucial for reproducibility.
+
+Building on this foundation, two specific models were implemented:
+\begin{itemize}
+    \item \texttt{XGBoostModel}: A high-performance gradient boosting implementation chosen for its state-of-the-art results on tabular data and efficiency.
+    \item \texttt{ExplainableBoosterModel}: An implementation based on Explainable Boosting Machines (EBM), prioritizing interpretability while maintaining competitive performance.
+\end{itemize}
+
+XGBoost was selected as the primary workhorse due to its robustness and speed. Its ability to provide feature importance scores also adds a layer of explainability, although less transparent than EBMs.
+
+For hyperparameter tuning, Optuna, a Bayesian optimization framework that efficiently explores the hyperparameter space, was utilized.
+Unlike grid search, which is computationally expensive, Optuna's intelligent search strategy allowed the discovery of optimal parameters for the XGBoost model within a reasonable time frame.
+Due to computational constraints, extensive tuning was only performed for XGBoost, while EBM was used primarily for its baseline interpretability capabilities.
+
+
+\subsection{Metrics}
+As this is a regression problem, a set of metrics commonly used in regression problems, such as RMSE, MAE, R², MAPE, and MPE, was chosen.
+\begin{itemize}
+    \item \textbf{RMSE} (Root Mean Squared Error) is a measure of the average magnitude of the errors between predicted and actual values, without considering their direction. It is a common metric for regression problems as it penalizes larger errors more heavily than smaller errors.
+    \item \textbf{MAE} (Mean Absolute Error) is a measure of the average absolute difference between predicted and actual values. It is a simple and interpretable metric that is less sensitive to outliers than RMSE.
+    \item \textbf{R²} (R-squared) is a measure of the proportion of the variance in the dependent variable that is explained by the independent variables. It ranges from 0 to 1, with higher values indicating a better fit.
+    \item \textbf{MAPE} (Mean Absolute Percentage Error) is a measure of the average absolute percentage difference between predicted and actual values. It is a relative metric that is less sensitive to the scale of the data than RMSE.
+\end{itemize}
+
+\subsection{Evaluation Analysis}
+Beyond the standard metrics, the pipeline generates several other outputs to help diagnose model performance and provide interpretability.
+These include learning curves to monitor training convergence and detect overfitting, feature importance plots (for tree-based models) to identify key drivers of price predictions, and detailed error analysis plots (residuals, actual vs. predicted) to ensure model assumptions are met and identifying potential biases.
+These visual aids are crucial for understanding the model's behavior and building trust with stakeholders.
+
+\section{Results}
+The results presented in this section focus exclusively on the XGBoost model, as it was the primary model selected for extensive tuning and evaluation.
+Table \ref{tab:results} summarizes the performance on the hold-out test set.
+
+\begin{table}[h]
+    \centering
+    \begin{tabular}{lc}
+        \hline
+        \textbf{Metric} & \textbf{Value} \\
+        \hline
+        $R^2$ Score     & 0.9179         \\
+        RMSE            & \$6,577.24     \\
+        MAE             & \$4,175.42     \\
+        MAPE            & 15.59\%        \\
+        \hline
+    \end{tabular}
+    \caption{Performance metrics for the tuned XGBoost model on the test set.}
+    \label{tab:results}
+\end{table}
+
+These metrics indicate that the model explains approximately 91.8\% of the variance in sales prices, suggesting strong predictive performance.
+
+\subsection{Key Findings}
+Figure \ref{fig:results_overview} presents a comprehensive view of the model's performance and behavior.
+The feature importance plot (a) confirms that the model relies on key domain features, with the Product Group being SSL significantly contributing to the model's predictions.
+The actual vs. predicted plot (b) and residual analysis (c, d) demonstrate the model's high accuracy and well-behaved error distribution.
+
+\begin{figure}[h]
+    \centering
+    \begin{subfigure}[b]{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{../outputs/figures/xgboost_tuned_feature_importance.png}
+        \caption{Feature Importance}
+        \label{fig:feature_importance}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{../outputs/analysis/test_actual_vs_predicted.png}
+        \caption{Actual vs Predicted}
+        \label{fig:actual_vs_predicted}
+    \end{subfigure}
+
+    \vspace{1em}
+
+    \begin{subfigure}[b]{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{../outputs/analysis/test_residuals.png}
+        \caption{Residuals}
+        \label{fig:residuals}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{../outputs/analysis/test_error_distribution.png}
+        \caption{Error Distribution}
+        \label{fig:error_dist}
+    \end{subfigure}
+    \caption{XGBoost Evaluation: (a) Key features driving predictions, (b) Correlation between actual and predicted prices, (c) Analysis of residuals, (d) Normality check of prediction errors.}
+    \label{fig:results_overview}
+\end{figure}
+\clearpage
+\section{How to run code}
+To run the code, it is first necessary to set up the environment.
+We recommend using the provided \texttt{environment.yaml} file to create a Conda environment with all the necessary dependencies.
+\begin{verbatim}
+conda env create -f environment.yaml
+conda activate bit_assignment
+\end{verbatim}
+
+The \texttt{main.py} script is the entry point for the pipeline and supports several commands:
+\begin{itemize}
+    \item \verb!python main.py!: Runs the default pipeline (Preprocessing + Baseline XGBoost Training).
+    \item \verb!python main.py --preprocess!: Only runs the preprocessing steps.
+    \item \verb!python main.py --train [xgboost|ebm|all]!: Trains the specified model(s).
+    \item \verb!python main.py --train xgboost --tune!: Trains XGBoost with hyperparameter tuning (Optuna).
+    \item \verb!python main.py --evaluate [model_name]!: Evaluates a trained model on the test set.
+\end{itemize}
+
+Additional explanations about specific sections and code considerations are available directly in the source files in the \texttt{src} directory.
+
+\end{document}

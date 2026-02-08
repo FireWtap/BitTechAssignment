@@ -5,12 +5,12 @@ import time
 from pathlib import Path
 from typing import Dict, Optional, Any
 from datetime import datetime
-from abc import ABC, abstractmethod
+from abc import ABC, abstractmethod 
 
 from ..preprocessor import Preprocessor
 
 
-class BaseModel(ABC):
+class BaseModel(ABC): # by using ABC we ensure that all models inherit from this class and implement the abstract methods
     """
     This class contains a base implementation for all the models we will want to train on our dataset.
     Provides common interface and utilities for training, prediction, evaluation, and persistence.
@@ -145,7 +145,7 @@ class BaseModel(ABC):
             'max_error': float(max_error),
             'residual_std': float(residual_std),
             'n_samples': len(y_true)
-        } # these are common regression metrics
+        } # these are common regression metrics 
 
     @abstractmethod
     def save_model(self, filepath: str):
